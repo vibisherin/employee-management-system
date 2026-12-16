@@ -3,13 +3,13 @@ package com.example.employee_management.controller;
 
 import com.example.employee_management.entity.Employee;
 import com.example.employee_management.service.EmployeeService;
-
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
-
+@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/employees")
 public class EmployeeController {
