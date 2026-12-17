@@ -8,21 +8,44 @@ import {
 
 import MainLayout from './layouts/MainLayout';
 
+import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Employees from './pages/Employees';
 import Projects from './pages/Projects';
 import Tasks from './pages/Tasks';
 import Reports from './pages/Reports';
 
+// Protect pages from unauthorized access
+function ProtectedRoute({ children }) {
+  const token = localStorage.getItem("token");
+
+  return token
+    ? children
+    : <Navigate to="/login" replace />;
+}
+
 function App() {
   return (
     <BrowserRouter>
-
       <Routes>
 
-        <Route path="/" element={<MainLayout />}>
+        {/* Login Page */}
+        <Route path="/login" element={<Login />} />
 
-          <Route index element={<Navigate to="/dashboard" replace />} />
+        {/* Protected Application Pages */}
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <MainLayout />
+            </ProtectedRoute>
+          }
+        >
+
+          <Route
+            index
+            element={<Navigate to="/dashboard" replace />}
+          />
 
           <Route path="dashboard" element={<Dashboard />} />
 
@@ -36,8 +59,10 @@ function App() {
 
         </Route>
 
-      </Routes>
+        {/* Default Route */}
+        <Route path="*" element={<Navigate to="/login" replace />} />
 
+      </Routes>
     </BrowserRouter>
   );
 }

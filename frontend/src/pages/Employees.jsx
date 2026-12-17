@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import api from "../api/api";
 
@@ -17,7 +16,7 @@ function Employees() {
     phone: "",
   });
 
-  // Fetch all employees
+ 
   const fetchEmployees = async () => {
     try {
       const response = await api.get("/employees");
@@ -35,7 +34,7 @@ function Employees() {
     fetchEmployees();
   }, []);
 
-  // Handle input changes
+  
   const handleChange = (e) => {
     setFormData({
       ...formData,
