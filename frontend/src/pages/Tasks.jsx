@@ -5,6 +5,7 @@ import * as Yup from 'yup';
 import api from '../api/api';
 
 function Tasks() {
+
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -13,33 +14,43 @@ function Tasks() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState(null);
 
+  // Fetch tasks, projects and employees
   const fetchData = async () => {
+    setLoading(true);
+    setError('');
+
     try {
-      setLoading(true);
-
-      const [taskRes, projectRes, employeeRes] = await Promise.all([
-        api.get('/tasks'),
-        api.get('/projects'),
-        api.get('/employees')
-      ]);
-
+      const taskRes = await api.get('/tasks');
       setTasks(taskRes.data);
-      setProjects(projectRes.data);
-      setEmployees(employeeRes.data);
-      setError('');
     } catch (err) {
-      console.error('Fetch error:', err);
-      setError('Unable to fetch task information. Please check your login and backend.');
-    } finally {
-      setLoading(false);
+      console.error('Task fetch error:', err);
+      setError('Unable to fetch tasks. Please check your login.');
     }
+
+    try {
+      const projectRes = await api.get('/projects');
+      setProjects(projectRes.data);
+    } catch (err) {
+      console.error('Project fetch error:', err);
+    }
+
+    try {
+      const employeeRes = await api.get('/employees');
+      setEmployees(employeeRes.data);
+    } catch (err) {
+      console.error('Employee fetch error:', err);
+    }
+
+    setLoading(false);
   };
 
   useEffect(() => {
     fetchData();
   }, []);
 
+  // Formik form
   const formik = useFormik({
     initialValues: {
       title: '',
@@ -110,6 +121,7 @@ function Tasks() {
     }
   });
 
+  // Edit task
   const handleEdit = (task) => {
     setEditingId(task.taskId);
 
@@ -132,6 +144,7 @@ function Tasks() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Delete task
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this task?')) {
       return;
@@ -148,6 +161,7 @@ function Tasks() {
     }
   };
 
+  // Cancel editing
   const handleCancel = () => {
     setEditingId(null);
     formik.resetForm();
@@ -155,18 +169,89 @@ function Tasks() {
     setError('');
   };
 
+  // Update task status using PATCH
+  const handleStatusChange = async (task, newStatus) => {
+
+    if (task.status === newStatus) return;
+
+    const previousStatus = task.status;
+
+    setUpdatingId(task.taskId);
+    setError('');
+    setMessage('');
+
+    // Update the board immediately
+    setTasks(prev =>
+      prev.map(item =>
+        item.taskId === task.taskId
+          ? { ...item, status: newStatus }
+          : item
+      )
+    );
+
+    try {
+      await api.patch(`/tasks/${task.taskId}/status`, {
+        status: newStatus
+      });
+
+      setMessage(`Task "${task.title}" moved to ${newStatus}!`);
+
+    } catch (err) {
+      console.error('Status update error:', err);
+
+      // Restore previous status if update fails
+      setTasks(prev =>
+        prev.map(item =>
+          item.taskId === task.taskId
+            ? { ...item, status: previousStatus }
+            : item
+        )
+      );
+
+      setError(
+        err.response?.data?.message ||
+        'Unable to update task status. Please check your permissions.'
+      );
+
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // Search tasks
   const filteredTasks = useMemo(() => {
-    return tasks.filter((task) =>
+    return tasks.filter(task =>
       task.title?.toLowerCase().includes(search.toLowerCase())
     );
   }, [tasks, search]);
 
-  const getStatusClass = (status) => {
-    switch (status) {
-      case 'Completed':
+  const statuses = [
+    {
+      name: 'To Do',
+      color: 'secondary',
+      heading: 'To Do Tasks'
+    },
+    {
+      name: 'In Progress',
+      color: 'primary',
+      heading: 'In Progress Tasks'
+    },
+    {
+      name: 'Completed',
+      color: 'success',
+      heading: 'Completed Tasks'
+    }
+  ];
+
+  // Priority badge
+  const getPriorityClass = (priority) => {
+    switch (priority) {
+      case 'High':
+        return 'bg-danger';
+      case 'Medium':
+        return 'bg-warning text-dark';
+      case 'Low':
         return 'bg-success';
-      case 'In Progress':
-        return 'bg-primary';
       default:
         return 'bg-secondary';
     }
@@ -176,6 +261,7 @@ function Tasks() {
     <div className="container-fluid">
 
       <h2>Task Management</h2>
+
       <p className="text-muted">
         Create, assign and manage employee tasks.
       </p>
@@ -203,6 +289,7 @@ function Tasks() {
         <form onSubmit={formik.handleSubmit}>
 
           <label className="form-label">Task Title</label>
+
           <input
             type="text"
             className="form-control mb-2"
@@ -218,6 +305,7 @@ function Tasks() {
           )}
 
           <label className="form-label mt-2">Description</label>
+
           <textarea
             className="form-control mb-3"
             name="description"
@@ -227,6 +315,7 @@ function Tasks() {
           />
 
           <label className="form-label">Select Project</label>
+
           <select
             className="form-select mb-2"
             name="projectId"
@@ -234,7 +323,7 @@ function Tasks() {
           >
             <option value="">Select Project</option>
 
-            {projects.map((project) => (
+            {projects.map(project => (
               <option
                 key={project.projectId}
                 value={project.projectId}
@@ -251,6 +340,7 @@ function Tasks() {
           )}
 
           <label className="form-label mt-2">Assign Employee</label>
+
           <select
             className="form-select mb-2"
             name="assignedEmployeeId"
@@ -258,7 +348,7 @@ function Tasks() {
           >
             <option value="">Select Employee</option>
 
-            {employees.map((employee) => (
+            {employees.map(employee => (
               <option
                 key={employee.employeeId}
                 value={employee.employeeId}
@@ -276,6 +366,7 @@ function Tasks() {
             )}
 
           <label className="form-label mt-2">Priority</label>
+
           <select
             className="form-select mb-2"
             name="priority"
@@ -294,6 +385,7 @@ function Tasks() {
           )}
 
           <label className="form-label mt-2">Due Date</label>
+
           <input
             type="date"
             className="form-control mb-2"
@@ -308,6 +400,7 @@ function Tasks() {
           )}
 
           <label className="form-label mt-2">Task Status</label>
+
           <select
             className="form-select mb-3"
             name="status"
@@ -323,7 +416,9 @@ function Tasks() {
             className="btn btn-primary me-2"
             disabled={formik.isSubmitting}
           >
-            {editingId ? 'Update Task' : 'Create Task'}
+            {formik.isSubmitting
+              ? 'Saving...'
+              : editingId ? 'Update Task' : 'Create Task'}
           </button>
 
           {editingId && (
@@ -339,98 +434,157 @@ function Tasks() {
         </form>
       </div>
 
-      {/* Task List */}
+      {/* Kanban Board */}
 
       <div className="mt-4">
 
-        <h5>Task List</h5>
+        <h4 className="mb-3">Task Workflow Board</h4>
 
         <input
           type="text"
-          className="form-control mb-3"
+          className="form-control mb-4"
           placeholder="Search tasks..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={e => setSearch(e.target.value)}
         />
 
         {loading ? (
           <p>Loading tasks...</p>
-        ) : filteredTasks.length === 0 ? (
-          <div className="alert alert-info">
-            No tasks found.
-          </div>
         ) : (
 
-          <div className="table-responsive">
+          <div className="row">
 
-            <table className="table table-bordered table-hover">
+            {statuses.map(status => {
 
-              <thead className="table-dark">
-                <tr>
-                  <th>ID</th>
-                  <th>Task Title</th>
-                  <th>Project</th>
-                  <th>Assigned Employee</th>
-                  <th>Priority</th>
-                  <th>Due Date</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+              const statusTasks = filteredTasks.filter(
+                task => task.status === status.name
+              );
 
-              <tbody>
+              return (
+                <div
+                  className="col-lg-4 col-md-6 mb-4"
+                  key={status.name}
+                >
 
-                {filteredTasks.map((task) => (
-                  <tr key={task.taskId}>
+                  <div className="card h-100 shadow-sm">
 
-                    <td>{task.taskId}</td>
+                    <div className={`card-header bg-${status.color} text-white`}>
+                      <h5 className="mb-0">
+                        {status.heading}
+                        <span className="badge bg-light text-dark ms-2">
+                          {statusTasks.length}
+                        </span>
+                      </h5>
+                    </div>
 
-                    <td>{task.title}</td>
+                    <div className="card-body bg-light">
 
-                    <td>
-                      {task.project?.projectName ||
-                        `Project #${task.project?.projectId || '-'}`}
-                    </td>
+                      {statusTasks.length === 0 ? (
 
-                    <td>
-                      {task.assignedEmployee?.fullName ||
-                        `Employee #${task.assignedEmployee?.employeeId || '-'}`}
-                    </td>
+                        <p className="text-muted text-center mt-3">
+                          No tasks available
+                        </p>
 
-                    <td>{task.priority}</td>
+                      ) : (
 
-                    <td>{task.dueDate}</td>
+                        statusTasks.map(task => (
 
-                    <td>
-                      <span className={`badge ${getStatusClass(task.status)}`}>
-                        {task.status}
-                      </span>
-                    </td>
+                          <div
+                            className="card mb-3 shadow-sm"
+                            key={task.taskId}
+                          >
 
-                    <td>
-                      <button
-                        className="btn btn-sm btn-info text-white me-1"
-                        onClick={() => handleEdit(task)}
-                      >
-                        Edit
-                      </button>
+                            <div className="card-body">
 
-                      <button
-                        className="btn btn-sm btn-danger"
-                        onClick={() => handleDelete(task.taskId)}
-                      >
-                        Delete
-                      </button>
-                    </td>
+                              <h6 className="card-title">
+                                {task.title}
+                              </h6>
 
-                  </tr>
-                ))}
+                              <p className="text-muted small">
+                                {task.description}
+                              </p>
 
-              </tbody>
+                              <p className="mb-1 small">
+                                <strong>Project:</strong>{' '}
+                                {task.project?.projectName ||
+                                  `Project #${task.project?.projectId || '-'}`}
+                              </p>
 
-            </table>
+                              <p className="mb-1 small">
+                                <strong>Assigned To:</strong>{' '}
+                                {task.assignedEmployee?.fullName ||
+                                  `Employee #${task.assignedEmployee?.employeeId || '-'}`}
+                              </p>
+
+                              <p className="mb-2 small">
+                                <strong>Due Date:</strong>{' '}
+                                {task.dueDate || '-'}
+                              </p>
+
+                              <div className="mb-3">
+                                <span className={`badge ${getPriorityClass(task.priority)}`}>
+                                  {task.priority}
+                                </span>
+                              </div>
+
+                              <label className="form-label small fw-bold">
+                                Update Status
+                              </label>
+
+                              <select
+                                className="form-select form-select-sm mb-3"
+                                value={task.status}
+                                disabled={updatingId === task.taskId}
+                                onChange={e =>
+                                  handleStatusChange(task, e.target.value)
+                                }
+                              >
+                                <option value="To Do">To Do</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                              </select>
+
+                              {updatingId === task.taskId && (
+                                <small className="text-primary">
+                                  Updating status...
+                                </small>
+                              )}
+
+                              <div className="d-flex gap-2">
+
+                                <button
+                                  className="btn btn-sm btn-info text-white"
+                                  onClick={() => handleEdit(task)}
+                                >
+                                  Edit
+                                </button>
+
+                                <button
+                                  className="btn btn-sm btn-danger"
+                                  onClick={() => handleDelete(task.taskId)}
+                                >
+                                  Delete
+                                </button>
+
+                              </div>
+
+                            </div>
+
+                          </div>
+
+                        ))
+
+                      )}
+
+                    </div>
+                  </div>
+
+                </div>
+              );
+            })}
 
           </div>
+
         )}
 
       </div>

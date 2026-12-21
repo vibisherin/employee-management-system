@@ -6,6 +6,7 @@ import com.example.employee_management.repository.TaskRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Arrays;
 
 @Service
 public class TaskService {
@@ -44,6 +45,21 @@ public class TaskService {
         existingTask.setDueDate(updatedTask.getDueDate());
         existingTask.setProject(updatedTask.getProject());
         existingTask.setAssignedEmployee(updatedTask.getAssignedEmployee());
+
+        return taskRepository.save(existingTask);
+    }
+
+    // Update task status
+    public Task updateTaskStatus(Long id, String status) {
+
+        if (!Arrays.asList("To Do", "In Progress", "Completed")
+                .contains(status)) {
+            throw new IllegalArgumentException("Invalid task status");
+        }
+
+        Task existingTask = getTaskById(id);
+
+        existingTask.setStatus(status);
 
         return taskRepository.save(existingTask);
     }

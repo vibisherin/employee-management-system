@@ -57,6 +57,22 @@ public class TaskController {
         );
     }
 
+    // Update task status
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ResponseEntity<Task> updateTaskStatus(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, String> request) {
+
+        Task updatedTask = taskService.updateTaskStatus(
+                id,
+                request.get("status")
+        );
+
+        return ResponseEntity.ok(updatedTask);
+    }
+
+
     // Delete task
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
