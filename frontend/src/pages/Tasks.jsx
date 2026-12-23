@@ -5,6 +5,10 @@ import * as Yup from 'yup';
 import api from '../api/api';
 
 function Tasks() {
+  const role = localStorage.getItem('role');
+
+  const isAdmin = role === 'ADMIN';
+  const canManageTasks = isAdmin || role === 'MANAGER';
 
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -171,7 +175,6 @@ function Tasks() {
 
   // Update task status using PATCH
   const handleStatusChange = async (task, newStatus) => {
-
     if (task.status === newStatus) return;
 
     const previousStatus = task.status;
@@ -180,7 +183,6 @@ function Tasks() {
     setError('');
     setMessage('');
 
-    // Update the board immediately
     setTasks(prev =>
       prev.map(item =>
         item.taskId === task.taskId
@@ -199,7 +201,6 @@ function Tasks() {
     } catch (err) {
       console.error('Status update error:', err);
 
-      // Restore previous status if update fails
       setTasks(prev =>
         prev.map(item =>
           item.taskId === task.taskId
@@ -279,163 +280,163 @@ function Tasks() {
       )}
 
       {/* Create / Edit Task Form */}
+      {canManageTasks && (
+        <div className="card p-4 mt-3 shadow-sm">
 
-      <div className="card p-4 mt-3 shadow-sm">
+          <h5>
+            {editingId ? 'Edit Task' : 'Create New Task'}
+          </h5>
 
-        <h5>
-          {editingId ? 'Edit Task' : 'Create New Task'}
-        </h5>
+          <form onSubmit={formik.handleSubmit}>
 
-        <form onSubmit={formik.handleSubmit}>
+            <label className="form-label">Task Title</label>
 
-          <label className="form-label">Task Title</label>
+            <input
+              type="text"
+              className="form-control mb-2"
+              name="title"
+              placeholder="Enter task title"
+              {...formik.getFieldProps('title')}
+            />
 
-          <input
-            type="text"
-            className="form-control mb-2"
-            name="title"
-            placeholder="Enter task title"
-            {...formik.getFieldProps('title')}
-          />
-
-          {formik.touched.title && formik.errors.title && (
-            <small className="text-danger">
-              {formik.errors.title}
-            </small>
-          )}
-
-          <label className="form-label mt-2">Description</label>
-
-          <textarea
-            className="form-control mb-3"
-            name="description"
-            rows="3"
-            placeholder="Enter task description"
-            {...formik.getFieldProps('description')}
-          />
-
-          <label className="form-label">Select Project</label>
-
-          <select
-            className="form-select mb-2"
-            name="projectId"
-            {...formik.getFieldProps('projectId')}
-          >
-            <option value="">Select Project</option>
-
-            {projects.map(project => (
-              <option
-                key={project.projectId}
-                value={project.projectId}
-              >
-                {project.projectName}
-              </option>
-            ))}
-          </select>
-
-          {formik.touched.projectId && formik.errors.projectId && (
-            <small className="text-danger">
-              {formik.errors.projectId}
-            </small>
-          )}
-
-          <label className="form-label mt-2">Assign Employee</label>
-
-          <select
-            className="form-select mb-2"
-            name="assignedEmployeeId"
-            {...formik.getFieldProps('assignedEmployeeId')}
-          >
-            <option value="">Select Employee</option>
-
-            {employees.map(employee => (
-              <option
-                key={employee.employeeId}
-                value={employee.employeeId}
-              >
-                {employee.fullName}
-              </option>
-            ))}
-          </select>
-
-          {formik.touched.assignedEmployeeId &&
-            formik.errors.assignedEmployeeId && (
+            {formik.touched.title && formik.errors.title && (
               <small className="text-danger">
-                {formik.errors.assignedEmployeeId}
+                {formik.errors.title}
               </small>
             )}
 
-          <label className="form-label mt-2">Priority</label>
+            <label className="form-label mt-2">Description</label>
 
-          <select
-            className="form-select mb-2"
-            name="priority"
-            {...formik.getFieldProps('priority')}
-          >
-            <option value="">Select Priority</option>
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-            <option value="Low">Low</option>
-          </select>
+            <textarea
+              className="form-control mb-3"
+              name="description"
+              rows="3"
+              placeholder="Enter task description"
+              {...formik.getFieldProps('description')}
+            />
 
-          {formik.touched.priority && formik.errors.priority && (
-            <small className="text-danger">
-              {formik.errors.priority}
-            </small>
-          )}
+            <label className="form-label">Select Project</label>
 
-          <label className="form-label mt-2">Due Date</label>
-
-          <input
-            type="date"
-            className="form-control mb-2"
-            name="dueDate"
-            {...formik.getFieldProps('dueDate')}
-          />
-
-          {formik.touched.dueDate && formik.errors.dueDate && (
-            <small className="text-danger">
-              {formik.errors.dueDate}
-            </small>
-          )}
-
-          <label className="form-label mt-2">Task Status</label>
-
-          <select
-            className="form-select mb-3"
-            name="status"
-            {...formik.getFieldProps('status')}
-          >
-            <option value="To Do">To Do</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Completed">Completed</option>
-          </select>
-
-          <button
-            type="submit"
-            className="btn btn-primary me-2"
-            disabled={formik.isSubmitting}
-          >
-            {formik.isSubmitting
-              ? 'Saving...'
-              : editingId ? 'Update Task' : 'Create Task'}
-          </button>
-
-          {editingId && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={handleCancel}
+            <select
+              className="form-select mb-2"
+              name="projectId"
+              {...formik.getFieldProps('projectId')}
             >
-              Cancel
-            </button>
-          )}
+              <option value="">Select Project</option>
 
-        </form>
-      </div>
+              {projects.map(project => (
+                <option
+                  key={project.projectId}
+                  value={project.projectId}
+                >
+                  {project.projectName}
+                </option>
+              ))}
+            </select>
+
+            {formik.touched.projectId && formik.errors.projectId && (
+              <small className="text-danger">
+                {formik.errors.projectId}
+              </small>
+            )}
+
+            <label className="form-label mt-2">Assign Employee</label>
+
+            <select
+              className="form-select mb-2"
+              name="assignedEmployeeId"
+              {...formik.getFieldProps('assignedEmployeeId')}
+            >
+              <option value="">Select Employee</option>
+
+              {employees.map(employee => (
+                <option
+                  key={employee.employeeId}
+                  value={employee.employeeId}
+                >
+                  {employee.fullName}
+                </option>
+              ))}
+            </select>
+
+            {formik.touched.assignedEmployeeId &&
+              formik.errors.assignedEmployeeId && (
+                <small className="text-danger">
+                  {formik.errors.assignedEmployeeId}
+                </small>
+              )}
+
+            <label className="form-label mt-2">Priority</label>
+
+            <select
+              className="form-select mb-2"
+              name="priority"
+              {...formik.getFieldProps('priority')}
+            >
+              <option value="">Select Priority</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+
+            {formik.touched.priority && formik.errors.priority && (
+              <small className="text-danger">
+                {formik.errors.priority}
+              </small>
+            )}
+
+            <label className="form-label mt-2">Due Date</label>
+
+            <input
+              type="date"
+              className="form-control mb-2"
+              name="dueDate"
+              {...formik.getFieldProps('dueDate')}
+            />
+
+            {formik.touched.dueDate && formik.errors.dueDate && (
+              <small className="text-danger">
+                {formik.errors.dueDate}
+              </small>
+            )}
+
+            <label className="form-label mt-2">Task Status</label>
+
+            <select
+              className="form-select mb-3"
+              name="status"
+              {...formik.getFieldProps('status')}
+            >
+              <option value="To Do">To Do</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+
+            <button
+              type="submit"
+              className="btn btn-primary me-2"
+              disabled={formik.isSubmitting}
+            >
+              {formik.isSubmitting
+                ? 'Saving...'
+                : editingId ? 'Update Task' : 'Create Task'}
+            </button>
+
+            {editingId && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleCancel}
+              >
+                Cancel
+              </button>
+            )}
+
+          </form>
+        </div>
+      )}
 
       {/* Kanban Board */}
-
       <div className="mt-4">
 
         <h4 className="mb-3">Task Workflow Board</h4>
@@ -527,44 +528,55 @@ function Tasks() {
                                 </span>
                               </div>
 
-                              <label className="form-label small fw-bold">
-                                Update Status
-                              </label>
+                              {/* Only ADMIN and MANAGER can update status */}
+                              {canManageTasks && (
+                                <>
+                                  <label className="form-label small fw-bold">
+                                    Update Status
+                                  </label>
 
-                              <select
-                                className="form-select form-select-sm mb-3"
-                                value={task.status}
-                                disabled={updatingId === task.taskId}
-                                onChange={e =>
-                                  handleStatusChange(task, e.target.value)
-                                }
-                              >
-                                <option value="To Do">To Do</option>
-                                <option value="In Progress">In Progress</option>
-                                <option value="Completed">Completed</option>
-                              </select>
+                                  <select
+                                    className="form-select form-select-sm mb-3"
+                                    value={task.status}
+                                    disabled={updatingId === task.taskId}
+                                    onChange={e =>
+                                      handleStatusChange(task, e.target.value)
+                                    }
+                                  >
+                                    <option value="To Do">To Do</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Completed">Completed</option>
+                                  </select>
 
-                              {updatingId === task.taskId && (
-                                <small className="text-primary">
-                                  Updating status...
-                                </small>
+                                  {updatingId === task.taskId && (
+                                    <small className="text-primary">
+                                      Updating status...
+                                    </small>
+                                  )}
+                                </>
                               )}
 
                               <div className="d-flex gap-2">
 
-                                <button
-                                  className="btn btn-sm btn-info text-white"
-                                  onClick={() => handleEdit(task)}
-                                >
-                                  Edit
-                                </button>
+                                {/* ADMIN and MANAGER can edit */}
+                                {canManageTasks && (
+                                  <button
+                                    className="btn btn-sm btn-info text-white"
+                                    onClick={() => handleEdit(task)}
+                                  >
+                                    Edit
+                                  </button>
+                                )}
 
-                                <button
-                                  className="btn btn-sm btn-danger"
-                                  onClick={() => handleDelete(task.taskId)}
-                                >
-                                  Delete
-                                </button>
+                                {/* Only ADMIN can delete */}
+                                {isAdmin && (
+                                  <button
+                                    className="btn btn-sm btn-danger"
+                                    onClick={() => handleDelete(task.taskId)}
+                                  >
+                                    Delete
+                                  </button>
+                                )}
 
                               </div>
 

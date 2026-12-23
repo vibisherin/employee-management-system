@@ -1,7 +1,11 @@
+
 import { useEffect, useState } from "react";
 import api from "../api/api";
 
 function Employees() {
+  const role = localStorage.getItem("role");
+  const isAdmin = role === "ADMIN";
+
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -16,7 +20,6 @@ function Employees() {
     phone: "",
   });
 
- 
   const fetchEmployees = async () => {
     try {
       const response = await api.get("/employees");
@@ -34,7 +37,6 @@ function Employees() {
     fetchEmployees();
   }, []);
 
-  
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -42,7 +44,6 @@ function Employees() {
     });
   };
 
-  // Reset form
   const resetForm = () => {
     setFormData({
       fullName: "",
@@ -53,7 +54,6 @@ function Employees() {
     setEditingId(null);
   };
 
-  // Add new employee
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -72,7 +72,6 @@ function Employees() {
     }
   };
 
-  // Select employee for editing
   const handleEdit = (employee) => {
     setEditingId(employee.employeeId);
 
@@ -87,7 +86,6 @@ function Employees() {
     setError("");
   };
 
-  // Update employee
   const handleUpdate = async (e) => {
     e.preventDefault();
 
@@ -106,7 +104,6 @@ function Employees() {
     }
   };
 
-  // Delete employee
   const handleDelete = async (employeeId) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this employee?"
@@ -132,7 +129,6 @@ function Employees() {
     }
   };
 
-  // Cancel editing
   const handleCancel = () => {
     resetForm();
     setSuccess("");
@@ -143,96 +139,93 @@ function Employees() {
     <div className="container mt-4">
       <h2>Employee Management</h2>
 
-      {/* Success Message */}
       {success && (
         <div className="alert alert-success">
           {success}
         </div>
       )}
 
-      {/* Error Message */}
       {error && (
         <div className="alert alert-danger">
           {error}
         </div>
       )}
 
-      {/* Employee Form */}
-      <div className="card p-3 mt-3">
-        <h4>
-          {editingId ? "Edit Employee" : "Add New Employee"}
-        </h4>
+      {/* Only ADMIN can add or update employees */}
+      {isAdmin && (
+        <div className="card p-3 mt-3">
+          <h4>
+            {editingId ? "Edit Employee" : "Add New Employee"}
+          </h4>
 
-        <form onSubmit={editingId ? handleUpdate : handleSubmit}>
-          <div className="row">
+          <form onSubmit={editingId ? handleUpdate : handleSubmit}>
+            <div className="row">
+              <div className="col-md-6 mb-3">
+                <label>Full Name</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  name="fullName"
+                  value={formData.fullName}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
 
-            <div className="col-md-6 mb-3">
-              <label>Full Name</label>
-              <input
-                type="text"
-                className="form-control"
-                name="fullName"
-                value={formData.fullName}
-                onChange={handleChange}
-                required
-              />
+              <div className="col-md-6 mb-3">
+                <label>Department</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  name="department"
+                  value={formData.department}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div className="col-md-6 mb-3">
+                <label>Designation</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  name="designation"
+                  value={formData.designation}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div className="col-md-6 mb-3">
+                <label>Phone Number</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
             </div>
 
-            <div className="col-md-6 mb-3">
-              <label>Department</label>
-              <input
-                type="text"
-                className="form-control"
-                name="department"
-                value={formData.department}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="col-md-6 mb-3">
-              <label>Designation</label>
-              <input
-                type="text"
-                className="form-control"
-                name="designation"
-                value={formData.designation}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="col-md-6 mb-3">
-              <label>Phone Number</label>
-              <input
-                type="text"
-                className="form-control"
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-          </div>
-
-          <button type="submit" className="btn btn-primary">
-            {editingId ? "Update Employee" : "Add Employee"}
-          </button>
-
-          {editingId && (
-            <button
-              type="button"
-              className="btn btn-secondary ms-2"
-              onClick={handleCancel}
-            >
-              Cancel
+            <button type="submit" className="btn btn-primary">
+              {editingId ? "Update Employee" : "Add Employee"}
             </button>
-          )}
-        </form>
-      </div>
 
-      {/* Employee Table */}
+            {editingId && (
+              <button
+                type="button"
+                className="btn btn-secondary ms-2"
+                onClick={handleCancel}
+              >
+                Cancel
+              </button>
+            )}
+          </form>
+        </div>
+      )}
+
       <h4 className="mt-4">Employee List</h4>
 
       {loading ? (
@@ -247,7 +240,7 @@ function Employees() {
                 <th>Department</th>
                 <th>Designation</th>
                 <th>Phone</th>
-                <th>Action</th>
+                {isAdmin && <th>Action</th>}
               </tr>
             </thead>
 
@@ -260,28 +253,31 @@ function Employees() {
                     <td>{employee.department}</td>
                     <td>{employee.designation}</td>
                     <td>{employee.phone}</td>
-                    <td>
-                      <button
-                        className="btn btn-warning btn-sm me-2"
-                        onClick={() => handleEdit(employee)}
-                      >
-                        Edit
-                      </button>
 
-                      <button
-                        className="btn btn-danger btn-sm"
-                        onClick={() =>
-                          handleDelete(employee.employeeId)
-                        }
-                      >
-                        Delete
-                      </button>
-                    </td>
+                    {isAdmin && (
+                      <td>
+                        <button
+                          className="btn btn-warning btn-sm me-2"
+                          onClick={() => handleEdit(employee)}
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          className="btn btn-danger btn-sm"
+                          onClick={() =>
+                            handleDelete(employee.employeeId)
+                          }
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="6" className="text-center">
+                  <td colSpan={isAdmin ? 6 : 5} className="text-center">
                     No employees found.
                   </td>
                 </tr>
